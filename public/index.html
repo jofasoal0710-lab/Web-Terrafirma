@@ -301,18 +301,18 @@
 
         <div class="row">
           <label>Nombre
-            <input type="text" name="nombre" autocomplete="name" required>
+            <input type="text" name="nombre" autocomplete="name" maxlength="120" required>
           </label>
           <label>Correo
-            <input type="email" name="email" autocomplete="email" required>
+            <input type="email" name="email" autocomplete="email" maxlength="254" required>
           </label>
         </div>
         <div class="row">
           <label>Teléfono o WhatsApp
-            <input type="tel" name="telefono" autocomplete="tel">
+            <input type="tel" name="telefono" autocomplete="tel" maxlength="30">
           </label>
           <label>Vehículo (marca, modelo, año)
-            <input type="text" name="vehiculo" placeholder="Ej. Defender 110 2015 o Hilux 2018" required>
+            <input type="text" name="vehiculo" placeholder="Ej. Defender 110 2015 o Hilux 2018" maxlength="120" required>
           </label>
         </div>
         <label>Uso principal
@@ -325,7 +325,7 @@
           </select>
         </label>
         <label>Mensaje
-          <textarea id="mensaje" name="mensaje" rows="6" placeholder="¿Qué te gustaría instalar en tu 4x4?" required></textarea>
+          <textarea id="mensaje" name="mensaje" rows="6" placeholder="¿Qué te gustaría instalar en tu 4x4?" maxlength="3000" required></textarea>
         </label>
         <input type="hidden" id="configuracion" name="configuracion" value="">
         <button class="btn btn-block" type="submit">Enviar solicitud</button>
