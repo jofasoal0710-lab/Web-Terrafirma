@@ -11,9 +11,10 @@ Autor: `terrafirma-usuario-probador`. Rama `claude/mejoras-tablero-1798639505316
 | SEG-001 desde el uso (`c43a36e`) | **sin regresión** con la CSP real | Configurador, «Mi lista», kits, asistente, formulario y borrado de la lista en `/gracias.html` funcionan en escritorio, móvil y red lenta; 0 violaciones de CSP, 0 errores. Sin JavaScript igual que antes. |
 | SEG-002 desde el uso (`c6113ee`) | **sin regresión** | Los topes cortan donde deben (pegando y tecleando); 20 piezas + pregunta del asistente entran enteras y el formulario sigue válido. |
 | MEJ-001 (afirmación del estratega) | **CONFIRMADA** → **BUG-004** (alta, ver §5) | Reproducida con pasos exactos en escritorio y móvil, sin enviar. El código no cambió desde `397ef68` (`git diff 397ef68 HEAD -- public/js/main.js` vacío): es previa a la ronda. |
+| BUG-004 (`56c7fa8`) | **VERIFICADO** (§12) | A, B, C y E repetidos en 1440×900 y 390×844 táctil, sin enviar: el bloque `[Mi lista]` del mensaje coincide siempre con `configuracion`, desaparece al vaciar la lista (y el formulario vuelve a exigir el mensaje), el texto de la persona queda intacto, 20 piezas + pregunta del asistente 1075/3000 y válido, foco en Nombre. La rama D sigue abierta (es MEJ-001). |
 | BUG-003 (del auditor) | **confirmado desde el lado de la persona** | Con `arranque.js` caído se ve un hero que dice «Elige tu vehículo, añade piezas…» sin nada que elegir (captura `probador-bug003-arranque-bloqueado-390.png`). |
 
-Hallazgos nuevos: **BUG-004** (alta), **UX-003** (baja), **UX-004** (baja). Detalle en §5 y §6.
+Hallazgos nuevos: **BUG-004** (reportado alta, decidido media; verificado en §12), **UX-003** (baja), **UX-004** (baja) y, en la segunda vuelta, **UX-005** (baja, §12.1). Detalle en §5, §6 y §12.
 
 ## 1. Cómo se probó
 
@@ -162,9 +163,49 @@ Pegado con Ctrl+V, `insertText` y tecleando 6 caracteres sobre `tope-2`: nombre 
 
 Enviados por `SendMessage`: a `terrafirma-dev` (BUG-004, UX-003, UX-004), a `terrafirma-director` (BUG-004 alta), a `terrafirma-estratega` (MEJ-001 confirmada con medición, observaciones de MEJ-002), a `terrafirma-visual-3d` (UX-001 y BUG-002 verificados, anillo de «Limpiar selección») y a `terrafirma-auditor-codigo` (BUG-004 en `main.js`; BUG-003 confirmado). Recibido: un mensaje de `terrafirma-auditor-codigo` (BUG-003, resultado de su escaneo de UX-001/BUG-002 y aviso del 403 de Instagram); no contradice nada de lo mío: coincidimos en que los `::after` no roban toques y en que el choque del logo ya no existe.
 
+## 12. Segunda vuelta · BUG-004 verificado sobre `56c7fa8`
+
+**Veredicto: VERIFICADO.** Código `56c7fa8` (`syncMessageBlock` en `public/js/main.js`), servido con las cabeceras reales (`node tools/tests/servidor-netlify.js --puerto 8772`), Chromium 1440×900 y 390×844 táctil, sin enviar (todo `POST` interceptado: 0 en cada corrida; datos de prueba `prueba@ejemplo.invalid`). Cada guion se corrió en escritorio y en móvil; los scripts viven en el área de trabajo, fuera del repo.
+
+| Paso (de §5.2) | Antes (`a103b9e`) | Ahora (`56c7fa8`), escritorio y móvil |
+| --- | --- | --- |
+| A. «Solicitar cotización» con 2 piezas y luego añadir una tercera | mensaje 2 filas, `configuracion` 3 | mensaje **3 filas**, `configuracion` 3; el bloque coincide pieza a pieza |
+| B. Quitar «Portaequipajes de techo» desmarcando su casilla | el mensaje la seguía listando | ya no aparece en el mensaje ni en `configuracion` |
+| C. «Limpiar selección» (toque real) con Nombre, Correo y Vehículo llenos | bloque viejo en el mensaje, `checkValidity()` verdadero | mensaje **vacío** (sin `[Mi lista]`), `configuracion` vacía, `required` activo y **`checkValidity()` falso**: el formulario vuelve a exigir el mensaje |
+| E. Con 0 piezas, «Cotizar» del configurador (`TF.request()`) | el bloque se quedaba | no queda bloque, `configuracion` vacía |
+
+Además, lo que pidió el coordinador, todo reproducido en ambos tamaños:
+- **Texto de la persona intacto.** Con una línea propia antes y otra después del bloque: añadir una pieza reescribe solo lo que hay entre `[Mi lista]` y `[/Mi lista]`; al vaciar la lista queda exactamente «Hola, es una Hilux 2018 y la uso en trocha.» + línea en blanco + «Gracias, escríbanme por favor.» (sin bloque y sin línea en blanco de más). Con la pregunta del asistente («Enviar mi pregunta al equipo») pasa igual: al vaciar queda solo `Pregunta: …`.
+- **Pulsar «Solicitar cotización» dos veces** no duplica el bloque. Casillas reales (ratón o toque), el botón «Añadir kit» y la barra espaciadora sobre una casilla (teclado) actualizan el bloque. Sin pulsar «Solicitar cotización» el mensaje sigue vacío (la lista solo viaja en `configuracion`, como antes). Tras recargar, la lista vuelve y el mensaje empieza vacío (como antes).
+- **Topes.** 20 piezas: mensaje 863/3000, 20 filas en el mensaje y 20 en `configuracion`; con la pregunta del asistente de 200 caracteres: 1075/3000, completa, bloque cerrado, `checkValidity()` verdadero.
+- **Foco.** Tras «Solicitar cotización» el foco cae en Nombre.
+- **Edición manual de los marcadores (lo que pidió dev).** Si la persona borra `[/Mi lista]` o `[Mi lista]` y cambia la lista, la sincronización **se detiene**: no escribe encima ni duplica el bloque (queda un solo `[Mi lista]` o ninguno), y el pedazo viejo queda tal cual (ver UX-005). Si borra todo y escribe lo suyo, la lista ya no se mete sola en el mensaje y `configuracion` sigue llevándola. **Pero** si tras borrar un marcador pulsa «Solicitar cotización» otra vez, la cosa cambia: es **BUG-006 del auditor** (baja), que reproduje desde el uso con teclado y toques reales, dos veces en 1440×900 y 390×844, sin enviar: (a) borrar `[/Mi lista]`, escribir «MI NOTA IMPORTANTE» debajo, «Solicitar cotización» otra vez (añade un segundo bloque) y añadir una pieza: el mensaje queda solo con un bloque y **la nota desaparece**; (b) borrar `[Mi lista]`, pulsar «Solicitar cotización» tres veces y añadir una pieza: 3 marcadores de inicio y el último bloque con 1 fila mientras `configuracion` lleva 2. Pide editar los marcadores a mano y pulsar el botón otra vez, así que es poco probable y no cuenta contra los criterios de BUG-004 (que se cumplen), pero la frase «no reescribe a ciegas» solo vale mientras no se vuelva a pulsar «Solicitar cotización».
+
+Capturas: `img/probador-bug004-escritorio-1-tres-piezas-bloque-al-dia.png` (tres piezas, el bloque coincide), `img/probador-bug004-escritorio-2-lista-vacia-sin-bloque.png` y las dos de móvil (`img/probador-bug004-movil-1-…`, `…-movil-2-…`, 390×844). Esas capturas no están al final de la página, así que el botón del asistente aparece sobre el logo del pie: no es BUG-002 (se verificó al final de la página, §3).
+
+**No resuelto por este commit (y no cuenta como fallo suyo):** la rama D (llegar por el menú o «Agenda tu instalación» no muestra la lista en el formulario) sigue igual: mensaje vacío, `configuracion` con las piezas, ninguna pieza visible en la sección. Es MEJ-001.
+
+### 12.1 UX-005 (baja) · una nota escrita dentro del bloque `[Mi lista]` se pierde sin aviso al cambiar la lista
+
+**Dónde:** `http://127.0.0.1:8772/`, 1440×900 y 390×844 táctil, Chromium. Reproducido dos veces en cada uno.
+1. Añadir «Portaequipajes de techo» y «Barra LED»; pulsar «Solicitar cotización».
+2. En el mensaje, con el teclado, ir al final de la línea «- Barra LED (Iluminación)» y escribir « (la quiero de 40 pulgadas)».
+3. Volver a la lista y marcar otra pieza («Winch eléctrico»).
+
+**Esperado:** que la nota siga ahí o que se avise que ese bloque se rehace. **Obtenido:** el bloque se reescribe entero y la nota desaparece sin aviso; el resto del mensaje (fuera de los marcadores) queda intacto. Es consecuencia del diseño del arreglo, no un error de código: el texto de afuera sí se respeta. Impacto bajo (solo pasa si se escribe junto a una pieza por intuición), pero a quien lo vive le parece que el sitio le borró lo que escribió. Idea: una frase bajo el campo o en el placeholder («escribe tus comentarios debajo de la lista»), o resolverlo de raíz con MEJ-001 (lista visible aparte del mensaje). **Quién:** `terrafirma-dev`. Se relaciona con BUG-006 (marcadores borrados a mano).
+
+### 12.2 Salvedad de dev anotada, comprobada y aceptada (no reabre BUG-004)
+
+Con 2200 caracteres propios más las 20 piezas el mensaje queda en 3065 (> 3000) porque `maxlength` no recorta lo que escribe JS; `checkValidity()` sigue verdadero y el navegador no deja escribir más. Es raro (hay que escribir más de ~2100 caracteres a mano) y no impide enviar. Coincide con lo que dev documentó; no lo registro aparte.
+
+### 12.3 Resto de la verificación sobre `56c7fa8` (sin regresión)
+
+- **CSP real y sin JavaScript:** flujo completo (configurador, «Mi lista», kits, asistente, «Solicitar cotización», `/gracias.html` borra `tf-lista`, 404 propio) en escritorio y móvil: 21 comprobaciones OK y 0 FALLA cada uno; red lenta con CPU 4×: igual. 0 eventos `securitypolicyviolation` y 0 errores de consola (solo el 404 que la prueba provoca a propósito). Con `arranque.js` bloqueado el sitio **ya no se rompe** (la clase `js` también la pone `main.js`, BUG-003): configurador, asistente y «Solicitar cotización» visibles en 1440 y 390. Sin JavaScript: la nota `noscript` y el formulario siguen visibles.
+- **Explorador `--flujo cotizar --pasos 60`** sobre `56c7fa8`: móvil (semilla 3), escritorio (3), teclado (2): sin anomalías propias (un «pestaña nueva» por el enlace de Instagram, bloqueado por la red de pruebas); lento (4): solo las conocidas (recargas lentas por la red y CPU limitadas, `a.brand` «tapado» = falso positivo del explorador y el aviso de la precarga, UX-003). La métrica CLS de la persona `lento` da 0,26 con 20 pasos y es **idéntica en `a103b9e`** (0,2596 en dos corridas del árbol anterior y en dos del nuevo): no es regresión; la carga lenta sola desplaza el menú 0,0005 (cambio de fuente) y el resto viene del paso de girar el dispositivo del propio explorador.
+
 ## Para otros agentes
 
-- **terrafirma-dev:** BUG-004 (alta) con los pasos A–E de §5.2; UX-003 (precarga del SUV) y UX-004 (asistente y «recomiend»). Cuando algo esté listo, avisarme con el hash: repito A–E en escritorio y móvil.
+- **terrafirma-dev:** BUG-004 verificado sobre `56c7fa8` (§12). UX-005 (baja: una nota escrita dentro del bloque se pierde; sugerencia de texto bajo el campo). BUG-005 sigue pendiente: cuando se arregle, avisarme con el hash y lo repito. UX-003 y UX-004: acepté cerrarla/agruparla como propuso dev, a confirmar por el director.
 - **terrafirma-estratega:** MEJ-001 confirmada tal cual (medida; ver BUG-004). Para MEJ-002: 14 Shift+Tab para volver al «Solicitar cotización» del configurador con teclado y primer pantallazo horizontal sin vehículo.
 - **terrafirma-visual-3d:** UX-001 y BUG-002 verificados; nada pendiente.
 - **terrafirma-director:** BUG-004 es `alta` por el criterio pedido; decidir si se baja a `media` (§5.2). Los `zonas.js`/`toques.js`/`pie.js` pueden pasar a `tools/tests/` si se quieren como pruebas repetibles.
