@@ -56,3 +56,15 @@ En el sitio publicado Netlify inserta antes de `</body>` (diff del HTML en vivo 
 
 ### Prueba (`node tools/tests/formulario-maxlength.test.js`, escritorio 1440×900 y móvil 390×844)
 Todo en verde: los cinco `maxLength` en el DOM; un pegado de 3500 caracteres en cada campo queda en su tope; el asistente recorta a 200; con las 20 casillas marcadas «Solicitar cotización» escribe el bloque completo (863 de 863) y `configuracion` lleva las 20 piezas (840); «dejar la pregunta en el formulario» añade la pregunta completa (total 1075 de 3000); `checkValidity()` es verdadero y `tooLong` falso; la persona puede seguir escribiendo; con 1500 caracteres previos + lista (2365) editar el mensaje sigue siendo válido; en el extremo de 2900 caracteres previos la lista entra completa (3765) y el formulario es válido (y la prueba imprime que borrar un carácter lo marcaría `tooLong`). **Rojo-verde:** con el `index.html` anterior (HEAD sin `maxlength`) la misma prueba falla: los `maxLength` valen −1 y un pegado de 3500 caracteres entra entero en los cinco campos.
+
+## BUG-002 · el botón del asistente tapa el logo del pie
+
+### Quién y cómo
+Es CSS, zona de `terrafirma-visual-3d`. Le avisé por `SendMessage` antes de tocar nada; me contestó que lo hacía él y no me pidió ninguna regla (a mí no me hizo falta ninguna). Lo arregló en `11e9595` con una sola regla: `.site-footer` pasa a `padding: 2rem 0 calc(5rem + env(safe-area-inset-bottom, 0px))` (styles.css ~292), así que el pie sube por encima del botón fijo; no se mueve ni se quita el asistente. **Yo no edité `public/css/` ni `configurador*`.** Mi parte fue la prueba y verificarlo.
+
+### Prueba (`node tools/tests/pie-asistente.test.js`)
+Al final de la página mide `#as-launcher` y el enlace del logo del pie, muestrea una rejilla de 7×3 puntos del logo con `elementFromPoint`, y hace un clic (o toque en móvil) real en su mitad izquierda.
+- **Antes** (con el `styles.css` de `11e40a3`, servido por la prueba): 1440×900 botón x 16–206, y 836–884 vs logo x 130–246, y 824–868 (exactamente lo del informe base); 10 de 21 puntos del logo caen en `#as-launcher`; el clic abre el asistente (`aria-expanded=true`) y no vuelve arriba. 1280×720: igual (botón y 656–704, logo y 644–688). 390×844 pasaba. 8 comprobaciones en rojo.
+- **Después** (`11e9595`): todo en verde. 1440×900 logo y 776–820 (botón sin cambios, y 836–884), sin cruce, 0 puntos tapados, el clic sube a `#inicio` y el asistente sigue cerrado. 1280×720 logo y 596–640. 390×844 logo y 575–619, botón x 12–64, y 780–832: sin cruce.
+- En móvil el pie solo gana 3 rem de aire abajo (la página crece 48 px).
+- Verificación final de BUG-002: la hace quien lo reportó (el informe base: probador/director), no yo.
