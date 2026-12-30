@@ -16,6 +16,17 @@ Las licencias están en [`THIRD_PARTY_LICENSES/`](THIRD_PARTY_LICENSES/).
 | `cast`, `paint`, `bunshin` + módulos `_jutsu/` (v4.1.3) | AThevon | [AThevon/genjutsu](https://github.com/AThevon/genjutsu) @ `5e00595` | MIT (el módulo `ui-ux-pro-max` trae su licencia MIT original en `_jutsu/ui-ux-pro-max/LICENSE-upstream.txt`) |
 | `brainstorming`, `writing-plans`, `systematic-debugging`, `verification-before-completion` | Jesse Vincent | [obra/superpowers](https://github.com/obra/superpowers) @ `22f0b46` | MIT |
 
+## Skills propias del equipo de agentes (escritas para este proyecto)
+
+| Skill | Para qué |
+| --- | --- |
+| `terrafirma-equipo` | Protocolo del equipo: quién hace qué, tablero, formato de mensajes entre agentes, puertas de calidad |
+| `terrafirma-probador` + `scripts/explorar.js` | Usuario automático con Playwright (móvil, escritorio, teclado, red lenta…) que encuentra fallas y las reporta con pasos |
+| `terrafirma-auditoria` + `scripts/revisar.js` | Lista de verificación de seguridad y errores del proyecto y escáner estático sin dependencias |
+| `terrafirma-vehiculo-3d` | Cómo integrar vehículos 3D reales y modificables (licencias, `vehicle.json`, presupuesto, respaldo) |
+
+Los agentes que las usan están en `.claude/agents/`. Además invocan, cuando están disponibles en la sesión, skills de plugins (`securitymaxxing:*`, `owasp-security-audit:*`, `qa-bug-hunter:*`, `ui-design-review:*`, `design-skills:*`, `finecomb:*`); sus instrucciones no dependen de ellas.
+
 ## Qué se omitió a propósito
 
 - **Emil Kowalski:** `animate-expo` (React Native), `write-swift` (Swift) y `ask-sonner` (librería de toasts para React). No aplican a un sitio HTML/CSS/JS estático. Se pueden añadir copiando su carpeta desde el repo de origen.
