@@ -10,6 +10,11 @@
     X-Frame-Options = "DENY"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    # CSP: todo es del mismo origen (sin CDN ni scripts de terceros), así que default-src 'self' cubre imágenes, tipografías,
+    # conexiones y manifiestos. Los scripts son solo archivos de /js (sin <script> en línea ni manejadores onclick=; los estilos
+    # sí admiten 'unsafe-inline' por si algún día se añade un style=). Los enlaces a Instagram y WhatsApp son <a> (navegación,
+    # no recursos incrustados). Se prueba con tools/tests/csp.test.js, que lee ESTE valor.
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 # Las tipografías no cambian: caché larga
 [[headers]]
