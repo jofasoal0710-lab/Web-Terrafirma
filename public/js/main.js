@@ -229,6 +229,33 @@
   let lastCount = 0;
   const plural = (n) => `${n} ${n === 1 ? 'accesorio' : 'accesorios'}`;
 
+  /* Bloque [Mi lista] del mensaje: lo escribe «Solicitar cotización» y se mantiene igual a la lista real. Si ya está en el mensaje,
+     cada cambio de la lista lo actualiza y, con la lista vacía, lo quita; el texto que la persona escribió antes o después no se toca.
+     Si la persona nunca pidió la cotización con la lista, no se añade nada (la lista viaja siempre en el campo oculto `configuracion`). */
+  const MARK_START = '[Mi lista]';
+  const MARK_END = '[/Mi lista]';
+  const listBlock = (list) => `${MARK_START}\n${summaryText(list)}\n${MARK_END}`;
+  const syncMessageBlock = (list) => {
+    const text = message.value;
+    const start = text.indexOf(MARK_START);
+    const end = text.indexOf(MARK_END);
+    if (start === -1 || end <= start) return;
+    const after = end + MARK_END.length;
+    let next;
+    if (list.length) {
+      next = text.slice(0, start) + listBlock(list) + text.slice(after);
+    } else {
+      // lista vacía: se quita el bloque y solo la línea en blanco que lo separaba del texto (la que ponen «Solicitar cotización» y el asistente);
+      // el resto del texto y de los espacios de la persona queda tal cual
+      let head = text.slice(0, start);
+      let tail = text.slice(after);
+      if (tail.startsWith('\n\n')) tail = tail.slice(2);
+      else if (!tail && head.endsWith('\n\n')) head = head.slice(0, -2);
+      next = head + tail;
+    }
+    if (next !== text) message.value = next;   // no se reasigna si no cambió (así no se mueve el cursor)
+  };
+
   const renderAll = (silent = false) => {
     const list = selected();
     const ids = new Set(list.map((m) => m.id));
@@ -240,6 +267,7 @@
     sendBtn.disabled = list.length === 0;
     clearBtn.hidden = list.length === 0;
     configField.value = summaryText(list);   // viaja siempre con el formulario
+    syncMessageBlock(list);                  // y el bloque [Mi lista] del mensaje, si ya estaba escrito, se actualiza o se quita
 
     // formulario: con una lista elegida el mensaje pasa a ser opcional
     message.required = list.length === 0;
@@ -261,10 +289,8 @@
     renderAll();
   });
 
-  const MARK_START = '[Mi lista]';
-  const MARK_END = '[/Mi lista]';
   const writeSelectionToMessage = () => {
-    const block = `${MARK_START}\n${summaryText(selected())}\n${MARK_END}`;
+    const block = listBlock(selected());
     const text = message.value;
     const start = text.indexOf(MARK_START);
     const end = text.indexOf(MARK_END);
