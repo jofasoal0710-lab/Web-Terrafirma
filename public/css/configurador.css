@@ -39,7 +39,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .stagebar > * { pointer-events: auto; }
 .vchip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0; padding: 0 .75rem 0 .7rem; background: rgb(0 0 0 / .62); border: 1px solid var(--line-strong); border-radius: var(--r); font-size: .92rem; font-weight: 600; transition: border-color 140ms var(--ease), transform 140ms var(--ease); }
 .views { flex: none; display: flex; gap: 2px; padding: 2px; background: rgb(0 0 0 / .62); border: 1px solid var(--line-strong); border-radius: var(--r); }
-.vw { min-height: 40px; padding: 0 .8rem; background: transparent; border: 0; border-radius: 2px; color: var(--muted); font-size: .88rem; font-weight: 600; transition: background-color 140ms var(--ease), color 140ms var(--ease), transform 140ms var(--ease); }
+.vw { position: relative; min-width: 44px; min-height: 40px; padding: 0 .8rem; background: transparent; border: 0; border-radius: 2px; color: var(--muted); font-size: .88rem; font-weight: 600; transition: background-color 140ms var(--ease), color 140ms var(--ease), transform 140ms var(--ease); }
+.vw::after { content: ""; position: absolute; inset: -3px -1px; }   /* zona táctil de 46 px (44 + 1 px de margen por lado: al pulsar el botón se encoge 3 %); el aspecto no cambia */
 .vw:active { transform: scale(.97); }
 .vw[aria-checked="true"] { background: var(--red); color: var(--on-red); }
 @media (hover: hover) and (pointer: fine) { .vw[aria-checked="false"]:hover { color: var(--text); } }
@@ -52,7 +53,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #cta-n { font-variant-numeric: tabular-nums; }
 #cta-n:empty { display: none; }
 .hint { position: absolute; left: 0; right: 0; bottom: 40px; z-index: 3; margin: 0; padding: 0 var(--gr) 0 var(--gl); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; text-align: center; font-size: .95rem; color: var(--text); text-shadow: 0 1px 8px #000; pointer-events: none; }
-.hint-btn { pointer-events: auto; min-height: 40px; padding: 0 .9rem; background: rgb(0 0 0 / .7); border: 1px solid var(--red-text); border-radius: var(--r); font-size: .88rem; font-weight: 600; text-shadow: none; transition: transform 140ms var(--ease), background-color 140ms var(--ease), border-color 140ms var(--ease); }
+.hint-btn { position: relative; pointer-events: auto; min-height: 40px; padding: 0 .9rem; background: rgb(0 0 0 / .7); border: 1px solid var(--red-text); border-radius: var(--r); font-size: .88rem; font-weight: 600; text-shadow: none; transition: transform 140ms var(--ease), background-color 140ms var(--ease), border-color 140ms var(--ease); }
+.hint-btn::after { content: ""; position: absolute; inset: -4px 0; }   /* 46 px de zona táctil (borde de 1 px: -4 desde el relleno = 3 px fuera) */
 .hint-btn:active { transform: scale(.97); }
 .hint-btn[hidden] { display: none; }
 @media (hover: hover) and (pointer: fine) { .hint-btn:hover { background: var(--red); border-color: var(--red); } }
@@ -113,7 +115,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes paneIn { from { opacity: 0; transform: translateY(6px); } }
 .chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 8px var(--gl); scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
-.chip { flex: none; min-height: 40px; display: inline-flex; align-items: center; gap: 7px; padding: 0 .9rem; background: transparent; border: 1px solid var(--line-strong); border-radius: var(--r); font-size: .9rem; font-weight: 500; transition: border-color 140ms var(--ease), background-color 140ms var(--ease); }
+.chip { position: relative; flex: none; min-height: 40px; display: inline-flex; align-items: center; gap: 7px; padding: 0 .9rem; background: transparent; border: 1px solid var(--line-strong); border-radius: var(--r); font-size: .9rem; font-weight: 500; transition: border-color 140ms var(--ease), background-color 140ms var(--ease); }
+.chip::after { content: ""; position: absolute; inset: -4px 0; }   /* 40 → 46 px de zona táctil (borde de 1 px: -4 desde el relleno = 3 px fuera), dentro del relleno de la fila (10/8 px) */
 .chip[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: var(--on-red); }
 @media (hover: hover) and (pointer: fine) { .chip:hover:not([aria-pressed="true"]) { border-color: var(--red-text); } }
 .car-wrap { position: relative; min-height: 0; display: grid; }
@@ -143,7 +146,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bar { display: flex; align-items: center; gap: 8px; min-width: 0; padding-right: var(--gr); }
 .bar .chips { flex: 1; min-width: 0; padding-right: 0; }
 .arrows { display: none; flex: none; gap: 6px; padding-top: 2px; }
-.arrow { width: 44px; height: 40px; display: grid; place-items: center; background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--r); transition: border-color 140ms var(--ease), opacity 140ms var(--ease); }
+.arrow { position: relative; width: 44px; height: 40px; display: grid; place-items: center; background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--r); transition: border-color 140ms var(--ease), opacity 140ms var(--ease); }
+.arrow::after { content: ""; position: absolute; inset: -4px 0; }   /* 40 → 46 px */
 .arrow svg { width: 20px; height: 20px; fill: none; stroke: var(--text); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .arrow[disabled] { opacity: .3; cursor: default; }
 @media (hover: hover) and (pointer: fine) { .arrows { display: flex; } .arrow:not([disabled]):hover { border-color: var(--red-text); } }

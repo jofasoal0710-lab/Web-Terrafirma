@@ -88,7 +88,14 @@ main:focus { outline: none; }
 .btn[aria-busy="true"] { opacity: .7; cursor: progress; }
 .btn-sm { min-height: 40px; padding: .55rem 1rem; font-size: .95rem; }
 .btn-block { width: 100%; }
-.link-btn { background: none; border: 0; color: var(--muted); font: inherit; font-size: .9rem; text-decoration: underline; cursor: pointer; margin-top: .9rem; padding: .4rem 0; display: block; }
+.link-btn { background: none; border: 0; color: var(--muted); font: inherit; font-size: .9rem; text-decoration: underline; cursor: pointer; display: block; min-height: 44px; padding: 0; margin: calc(.9rem - 3.72px) 0 -3.72px; }   /* caja real de 44 px; los márgenes negativos dejan el texto y el resto de la columna donde estaban */
+/* Zona táctil ≥ 44 px sin cambiar el aspecto: un pseudo-elemento invisible amplía el área que recibe el toque
+   (las medidas se toman con elementFromPoint, no con getBoundingClientRect). `inset` se cuenta desde el borde del relleno, así que con borde de 1 px
+   hay que restar 1 px más. Donde el botón se encoge al pulsar (scale .97) la zona lleva 1 px de margen por lado. Cada ampliación cabe en el hueco vecino, sin solaparse. */
+.nav .btn-sm { position: relative; }
+.nav .btn-sm::after { content: ""; position: absolute; inset: -4px 0; }   /* 40 → 46 px (borde de 1 px: -4 desde el relleno = 3 px fuera) */
+.info dd a, .foot p a { position: relative; }
+.info dd a::after, .foot p a::after { content: ""; position: absolute; inset: -14px -4px; }   /* enlace suelto de 18 px → 46 px (sin otros enlaces a menos de 14 px) */
 @media (hover: hover) and (pointer: fine) {
   .btn:hover:not(:disabled) { background: var(--red-hover); border-color: var(--red-hover); }
   .btn-line:hover:not(:disabled) { background: transparent; border-color: var(--red-text); }
@@ -444,7 +451,8 @@ html:not(.js) .assistant { display: none; }
 .as-bot { justify-self: start; background: var(--bg); border: 1px solid var(--line); }
 .as-user { justify-self: end; background: var(--red); color: var(--on-red); }
 .as-actions { display: flex; flex-wrap: wrap; gap: .4rem; padding: .25rem 1.1rem .85rem; max-height: 9.5rem; overflow-y: auto; }
-.as-chip { display: inline-flex; align-items: center; min-height: 40px; padding: .4rem .8rem; background: transparent; color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--r); font: 500 .9rem/1.2 var(--body); text-align: left; text-decoration: none; cursor: pointer; transition: background-color var(--t-state) var(--ease-out), border-color var(--t-state) var(--ease-out), transform var(--t-press) var(--ease-out); }
+.as-chip { position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: .4rem .8rem; background: transparent; color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--r); font: 500 .9rem/1.2 var(--body); text-align: left; text-decoration: none; cursor: pointer; transition: background-color var(--t-state) var(--ease-out), border-color var(--t-state) var(--ease-out), transform var(--t-press) var(--ease-out); }
+.as-chip::after { content: ""; position: absolute; inset: -4px 0; }   /* 40 → 46 px (borde de 1 px: -4 desde el relleno = 3 px fuera); el hueco entre filas es de 6,4 px, así que las zonas de dos filas no se solapan */
 .as-chip:active { transform: scale(0.97); }
 .as-chip[aria-pressed="true"], .as-primary { background: var(--red); border-color: var(--red); color: var(--on-red); }
 @media (hover: hover) and (pointer: fine) { .as-chip:hover:not([aria-pressed="true"]):not(.as-primary) { border-color: var(--red-text); } }
