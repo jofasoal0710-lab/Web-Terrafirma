@@ -142,3 +142,39 @@ Enviados: uno a `terrafirma-usuario-probador` (BUG-003 y el resultado del escane
 - **`terrafirma-director`**: SEG-001 y SEG-002 están verificados en local; **publicar sigue siendo decisión del usuario** (A bloquear y perder la insignia, B Report-Only primero —mi recomendación coincide con la de dev—, C hash más `form-action`, D no aplicar). Sin hallazgos `alta`/`crítica`: no bloqueo. Pasar SEG-001/SEG-002 a la tabla de cerrados cuando lo decida.
 - **`terrafirma-usuario-probador`**: para UX-001 y BUG-002 el código no muestra regresiones (§4); lo que falta es lo suyo: toque real y aspecto. Si prueba conexión mala, `arranque.js` fallando reproduce BUG-003.
 - **`terrafirma-visual-3d`**: sin cambios pedidos. Si quiere afirmar «≥ 44 px en todo el sitio» en `DESIGN.md`, conviene medirlo en los 4 controles que mi método no pudo medir (§4).
+
+## 10. Segunda vuelta · verificación de BUG-003 y revisión del parche NO aplicado de BUG-004
+
+Sobre `a63525d` (cuarto cambio de dev: `public/js/main.js` +4 líneas; desde mi commit `94ce148` es el único cambio en `public/` y `netlify.toml`) y `f7beeeb` (solo `docs/`). Rama sin cambios de código míos; mis pruebas viven en el scratchpad.
+
+### 10.1 BUG-003 → **verificado**
+| Comprobación | Resultado |
+| --- | --- |
+| Mi guion (`sin-arranque2.js`, servidor propio con las cabeceras REALES de `netlify.toml`, CSP incluida), escritorio 1440×900 y móvil 390×844, con `arranque.js` cargando y con la petición abortada (`route.abort`) | Con el archivo y sin él: `<html class="js reveal-ready">` (una sola vez `js`), configurador visible (1440×792 / 390×780), «Mi lista» visible (1180×908 / 358×1796), asistente visible (190×48 / 52×52), pestañas de kits visibles. Las medidas con `arranque.js` abortado son **idénticas** a las normales |
+| Uso real con `arranque.js` abortado | Se marca una casilla, «Solicitar cotización» escribe `[Mi lista]` en el mensaje y el asistente abre (`aria-expanded=true`), en los dos tamaños |
+| Violaciones de CSP | 0 en los cuatro casos. La única línea de consola con `arranque.js` abortado es la propia petición abortada (`net::ERR_FAILED`) |
+| Rojo | El mismo guion sobre el `main.js` anterior (sin respaldo): `#configurador` queda `hidden` y `waitForSelector('#configurador.ready')` agota el tiempo; es el síntoma de BUG-003 |
+| `node tools/tests/csp.test.js` | `TODO EN ORDEN`, **53** comprobaciones en verde (47 + el caso `sinArranque` en escritorio y móvil), 0 violaciones de CSP |
+| Otras pruebas del repo | `formulario-maxlength.test.js` y `pie-asistente.test.js`: `TODO EN ORDEN` |
+
+Efectos secundarios del respaldo (`main.js:10`): es `classList.add('js')`, idempotente (la clase no se duplica: `className` = `js reveal-ready` con y sin `arranque.js`). Nada en `public/js/` observa la clase de `<html>` (grep: ningún `MutationObserver`, `attributeFilter` ni lectura de `documentElement.className`). Bajo la CSP real no genera violaciones. La línea corre al principio de `main.js` (con `defer`), así que en el caso de fallo hay un primer pintado sin la clase y luego aparece el configurador; es el comportamiento degradado esperado de un respaldo. La prueba nueva `sinArranque` es válida: reproduce la condición (abortar `**/js/arranque.js`) y exige visibilidad con medidas ≠ 0 y la clase `js`.
+
+### 10.2 Parche de BUG-004 (`docs/agentes/propuestas/bug-004-lista-mensaje/main.js.patch`) · NO aplicado ni tocado en el repo
+Lo apliqué solo a una copia de `public/` en el scratchpad (`patch -p1`, limpio) y lo corrí con las cabeceras reales:
+- **Rojo-verde de mi propio invariante** («si el mensaje trae el bloque `[Mi lista]`, sus líneas son las de `configuracion`; con la lista vacía no queda ningún marcador»), con 80 cambios aleatorios (añadir, quitar, `TF.clear`, `TF.add`, «Solicitar cotización») en escritorio y móvil: **sin parche 70 violaciones de 80** (el bloque se queda atrás); **con parche 0 de 80**.
+- Las pruebas del propio repo corridas contra la copia parcheada: `lista-mensaje.test.js` (la de dev) 42 en verde; `formulario-maxlength.test.js`, `pie-asistente.test.js` y `csp.test.js` (53) en verde.
+
+Mis cuatro criterios:
+| Criterio | Cumple | Evidencia |
+| --- | --- | --- |
+| Una sola fuente de la lista | **Sí** | `syncMessageBlock(list)` recibe la misma `list = selected()` que escribe `configField.value` en `renderAll`; no hay estado nuevo. El bloque es una copia derivada que solo se mantiene si ya estaba escrito; la fuente sigue siendo las casillas `input[name="mod"]` |
+| Tocar solo entre los marcadores | **Sí, con una salvedad menor** | Con lista no vacía el texto de antes y de después queda **byte a byte** igual (probé espacios finales, líneas en blanco y sangría). Con la lista vacía quita el bloque y además **colapsa los espacios en blanco pegados a los marcadores**: `"Hola   \n\n\n[Mi lista]…[/Mi lista]\n   \n    Gracias (con sangría)"` queda `"Hola\n\nGracias (con sangría)"` (se pierde la sangría de la primera línea posterior). Es solo espacio en blanco, no texto; lo señalo por exactitud |
+| Sin bloque con lista vacía | **Sí** | Con 0 piezas el mensaje no conserva marcadores; si la persona no escribió nada propio queda `''` y `message.required` (que depende de `list.length === 0`) vuelve a exigirlo: el formulario deja de ser válido. Cubierto por la prueba de dev y por mi invariante |
+| Mensaje ≤ 3000 | **Igual que hoy, no peor en el caso normal** | Peor caso de un solo uso: 20 piezas + pregunta de 200 = **1075**; «Solicitar cotización» repetido no duplica el bloque; `checkValidity()` verdadero. El extremo que ya existía sigue: con 2500 caracteres escritos + 1 pieza (2568), añadir las otras 19 sube el mensaje a **3365** (`tooLong=false`: `maxlength` no recorta lo que pone JS); si la persona borra después un carácter, el navegador pide acortar. Antes pasaba solo al pulsar de nuevo «Solicitar cotización»; con el parche pasa **automáticamente al añadir piezas**. Requiere haber escrito más de ~2135 caracteres. No lo considero motivo para rechazar el parche |
+
+Otros puntos leídos en el parche: `MARK_START`/`MARK_END`/`listBlock` quedan definidos antes del primer `renderAll` (que se invoca al final del IIFE, sin zona muerta); el bloque solo se reescribe si cambió (no mueve el cursor); si la persona borra o altera un marcador, la sincronización se detiene (no reescribe a ciegas); un segundo bloque pegado por la persona no se toca (como ya ocurría con «Solicitar cotización»). No resuelve la rama D del probador (llegar al formulario por el menú con piezas: el mensaje está vacío y la lista no se ve, aunque viaja en `configuracion`) ni BUG-005; dev ya lo dice.
+
+**Veredicto del parche: cumple mis criterios** (una salvedad de espacios en blanco y el extremo de 3000 que ya existía). Mi sugerencia, no obligatoria: en la rama de lista vacía no colapsar espacios (`head`/`tail` sin `replace`) o limitarlo a los saltos de línea, para tocar estrictamente solo entre los marcadores.
+
+### 10.3 Qué no pude comprobar en esta vuelta
+Navegadores distintos de Chromium; la restauración de formularios por «Atrás» o recarga (BUG-005) con el parche; el sitio publicado (sigue sin este cambio).
