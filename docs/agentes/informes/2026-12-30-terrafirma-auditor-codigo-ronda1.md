@@ -178,3 +178,69 @@ Otros puntos leídos en el parche: `MARK_START`/`MARK_END`/`listBlock` quedan de
 
 ### 10.3 Qué no pude comprobar en esta vuelta
 Navegadores distintos de Chromium; la restauración de formularios por «Atrás» o recarga (BUG-005) con el parche; el sitio publicado (sigue sin este cambio).
+
+## 11. Tercera vuelta · revisión de BUG-004 ya aplicado (`56c7fa8`)
+
+Revisé `git show 56c7fa8` (`public/js/main.js:229–258`, `:292–299`, `tools/tests/lista-mensaje.test.js`, README). Árbol de `public/` sin cambios míos; todo lo que sigue corrió sobre el código commiteado (cabeceras reales de `netlify.toml`, CSP incluida) o sobre copias en el scratchpad.
+
+### 11.1 Veredicto
+**BUG-004 queda bien resuelto en el uso normal.** Un solo hallazgo nuevo, `baja` (BUG-006, marcadores editados a mano). Nada que bloquee. La verificación de BUG-004 como tal la hace el probador (quien lo reportó); esto es la revisión de código.
+
+### 11.2 Pruebas (sobre `56c7fa8`)
+| Comprobación | Resultado |
+| --- | --- |
+| `lista-mensaje.test.js` (la de dev) | TODO EN ORDEN, 46 |
+| `csp.test.js` | TODO EN ORDEN, 53, 0 violaciones de CSP |
+| `formulario-maxlength.test.js` | TODO EN ORDEN, 48 |
+| `pie-asistente.test.js` | TODO EN ORDEN, 18 |
+| Invariante aleatorio mío sobre el código final (`fuzz004-final.js`): 400 operaciones por tamaño (escritorio 1440 y móvil 390) entre añadir, quitar, `TF.clear`, «Limpiar selección», «Solicitar cotización», texto de la persona antes y después, pregunta del asistente | 150 pasos con bloque presente y lista no vacía y 19 vaciados con bloque, por tamaño. **0 violaciones** de: (I1) el bloque del mensaje es igual a `configuracion` y con lista vacía no queda ningún marcador; (I2) con lista no vacía el texto fuera del bloque queda intacto; (I3) al vaciar se conserva el texto de la persona (todo lo que no es el bloque ni espacio); (I4) lista vacía y mensaje vacío ⇒ formulario inválido, y la sincronización nunca deja el mensaje en `tooLong`. 0 errores de consola y 0 violaciones de CSP. (La semilla es fija: es la misma secuencia en los dos tamaños) |
+
+### 11.3 Una sola fuente y ausencia de bucle
+- **Una sola fuente de la lista:** `syncMessageBlock(list)` recibe la misma `list = selected()` que escribe `configField.value` en `renderAll` (`main.js:268–270`); no hay estado nuevo. El bloque es una copia derivada que solo se mantiene si la persona ya lo tenía escrito; con la lista vacía se quita.
+- **Sin bucle con `tf:list`:** `syncMessageBlock` solo asigna `message.value` (no dispara `input`; nadie escucha `input` del mensaje: grep) y no llama a `renderAll`; `tf:list` se emite una sola vez al final de `renderAll` (`main.js:283`) y el configurador solo lee (`pull()` usa `TF.ids()`, `configurador.js:161`). Medido en el fuzz: un cambio de lista = un `tf:list`, en 800 operaciones.
+- **Cursor:** `if (next !== text) message.value = next` evita reasignar si nada cambió. Medido: sin bloque en el mensaje el cursor no se mueve (4 → 4). **Con el bloque presente y cambiando, el cursor salta al final (4 → 99) si el foco estaba en el mensaje.** En la práctica no ocurre: la lista cambia desde otros controles (casillas, configurador, asistente) y el foco ya salió del mensaje. Observación, no hallazgo. (Asignar `.value` también borra el historial de deshacer del campo.)
+
+### 11.4 Casos borde del recorte de `\n\n` con la lista vacía (lo que la prueba de dev no cubre)
+Medidos con `bordes004.js` (la lista pasa de 1 pieza a 0 con `TF.clear`; «esperado» es lo que yo consideraría ideal):
+
+| Texto antes de vaciar | Queda | |
+| --- | --- | --- |
+| solo el bloque | `""` | bien |
+| `Hola\n\n[B]` | `Hola` | bien |
+| `Hola\n\n[B]\n\nGracias` | `Hola\n\nGracias` | bien |
+| `[B]\n\nGracias` (bloque al inicio) | `Gracias` | bien |
+| `[B]\n\n` (bloque al final con salto) | `""` | bien |
+| `Hola\n\n[B]\n\nPregunta: ¿Sirve?` (asistente) | `Hola\n\nPregunta: ¿Sirve?` | bien |
+| `Hola\n[B]\n\nGracias` | `Hola\nGracias` | bien |
+| `Hola\n[B]\nGracias` (saltos simples a los dos lados) | `Hola\n\nGracias` | **aparece una línea en blanco que no existía** (cosmético) |
+| `Hola\n\n[B]\nGracias` (un solo `\n` después) | `Hola\n\n\nGracias` | **línea en blanco de más** (cosmético) |
+| `Hola\n\n[B]\n\n\nfin` | `Hola\n\n\nfin` | conserva las dos líneas en blanco de después: es lo que la persona escribió (solo se quitó el separador) |
+| `   \n\n[B]` (solo espacios antes) | `   ` | el mensaje queda con espacios y `required` no lo detecta (los espacios cuentan como contenido); es el mismo comportamiento que si la persona los hubiera escrito |
+
+Causa de las dos líneas en blanco de más: la rama solo recorta si lo que sigue empieza por `\n\n` (`main.js:250`); con un `\n` simple tras el bloque no recorta nada y queda la línea en blanco que había antes. Solo se ve en el mensaje, no cambia ningún dato. Sin salvedad de fondo. (Los saltos `\r\n` no son un caso: el `value` de un `<textarea>` ya los normaliza a `\n`.)
+
+### 11.5 BUG-006 · baja · `public/js/main.js:240–242` y `:295–298`
+```
+BUG-006 · baja · public/js/main.js:240-242 (syncMessageBlock) y :295-298 (writeSelectionToMessage)
+Qué: la búsqueda del bloque toma el PRIMER «[Mi lista]» y el PRIMER «[/Mi lista]» del mensaje. Si la persona borra a mano uno de los dos marcadores:
+  a) sin «[/Mi lista]»: «Solicitar cotización» añade un segundo bloque y el siguiente cambio de la lista reescribe desde el primer marcador hasta el último y SE TRAGA EL TEXTO que la persona escribió entre ambos;
+  b) sin «[Mi lista]»: el primer «[/Mi lista]» queda antes del siguiente «[Mi lista]» (end <= start), la sincronización no actúa nunca más (bloque desfasado otra vez) y cada «Solicitar cotización» añade otro bloque más.
+Cómo se reproduce (Playwright, sin enviar nada, sobre 56c7fa8):
+  a) lista de 1 pieza; «Solicitar cotización»; en el mensaje borrar la línea «[/Mi lista]» y escribir «MI NOTA IMPORTANTE» debajo; «Solicitar cotización» otra vez (añade un segundo bloque); añadir una pieza. Resultado: el mensaje queda solo con el bloque actualizado y «MI NOTA IMPORTANTE» desaparece
+  b) lista de 1 pieza; «Solicitar cotización»; borrar «[Mi lista]»; «Solicitar cotización» tres veces; añadir una pieza. Resultado: 3 marcadores de inicio y el último bloque con 1 línea mientras configuracion tiene 2
+Impacto: pérdida de un texto de la persona o bloque desfasado, solo si edita los marcadores a mano (poco probable). La pérdida (a) ya existía al pulsar «Solicitar cotización» por tercera vez; con BUG-004 se dispara sola con cualquier cambio de la lista. No toca datos fuera del mensaje.
+Arreglo mínimo (dev; lo probé en una copia del scratchpad): buscar el ÚLTIMO bloque completo y compartir la búsqueda entre las dos funciones:
+  const findBlock = (text) => {
+    const start = text.lastIndexOf(MARK_START);
+    const end = start === -1 ? -1 : text.indexOf(MARK_END, start + MARK_START.length);
+    return end === -1 ? null : { start, after: end + MARK_END.length };
+  };
+  // syncMessageBlock: const blk = findBlock(text); if (!blk) return; const { start, after } = blk;
+  // writeSelectionToMessage: const blk = findBlock(text); message.value = blk ? text.slice(0, blk.start) + block + text.slice(blk.after) : (text ? `${text}\n\n` : '') + block;
+  Con ese cambio: (a) la nota se conserva y (b) queda un solo bloque y coincide con configuracion. lista-mensaje (46), formulario-maxlength (48), pie-asistente (18) y csp (53) siguen en verde en la copia.
+Estado: confirmado
+```
+Casos que mi arreglo NO cubre (y nadie pidió): dos bloques completos pegados por la persona (se actualiza uno, el otro queda como lo escribió) y un marcador inicial suelto escrito después de un bloque completo. Sin impacto en el uso normal.
+
+### 11.6 Qué no pude comprobar
+Navegadores distintos de Chromium; el comportamiento con la restauración de formularios al volver con «Atrás» (BUG-005); el sitio publicado. Un aviso del proxy del entorno sobre `instagram.com` apareció una vez durante mis pruebas: las pruebas del repo, corridas una a una, no lo reproducen (hay otra sesión con Playwright y otro servidor local en el entorno).
