@@ -289,7 +289,7 @@ html:not(.js) .cfg { display: none; }
 .form input:focus, .form textarea:focus, .form select:focus { outline: none; border-color: var(--red-text); box-shadow: 0 0 0 3px rgb(255 91 77 / .25); }
 
 /* ---------- Footer ---------- */
-.site-footer { border-top: 1px solid var(--line); padding: 2rem 0; }
+.site-footer { border-top: 1px solid var(--line); padding: 2rem 0 calc(5rem + env(safe-area-inset-bottom, 0px)); }   /* aire abajo: el botón fijo del asistente (48–52 px + 12–16 px de margen) no tapa el logo ni el texto del pie al llegar al final */
 .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; color: var(--muted); font-size: .92rem; }
 .site-footer .brand img { height: 44px; }
 
