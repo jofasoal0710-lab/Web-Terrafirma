@@ -22,7 +22,10 @@ Es un sitio estático (HTML + CSS + JS, **sin dependencias ni paso de compilaci�
 ├── netlify.toml          # publica la carpeta public/ + cabeceras
 ├── PRODUCT.md            # qué es el sitio, voz, hechos que no se inventan
 ├── DESIGN.md             # sistema de diseño, movimiento y decisiones
-├── .claude/skills/       # skills de diseño (ver su README)
+├── CLAUDE.md             # reglas del proyecto para Claude Code
+├── .claude/agents/       # equipo de 6 agentes (director, dev, auditor, visual 3D, probador, estratega)
+├── .claude/skills/       # skills de diseño y del equipo (ver su README)
+├── docs/agentes/         # tablero e informes del equipo de agentes (ver su README)
 ├── tools/render/         # cómo se generaron las imágenes del configurador (Blender); no se despliega
 └── public/
     ├── index.html        # página principal
@@ -39,6 +42,10 @@ Es un sitio estático (HTML + CSS + JS, **sin dependencias ni paso de compilaci�
     ├── images/configurador/       # renders de prueba: vista/vehículo/capas .webp (≈ 2,8 MB; se cargan bajo demanda)
     └── fonts/            # Barlow y Barlow Condensed (SIL OFL)
 ```
+
+## Equipo de agentes
+
+El repositorio trae seis agentes de Claude Code que desarrollan, auditan el código y la seguridad, cuidan lo visual y el 3D, usan el sitio como un cliente y proponen mejoras, y que **se comunican entre sí** (mensajes directos + un tablero compartido). Se usan con `claude --agent terrafirma-director` o mencionándolos en una sesión normal. Guía: [`docs/agentes/README.md`](docs/agentes/README.md); estado actual: [`docs/agentes/TABLERO.md`](docs/agentes/TABLERO.md).
 
 ## Probar en local
 
