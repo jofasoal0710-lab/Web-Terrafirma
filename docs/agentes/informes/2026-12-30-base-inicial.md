@@ -25,6 +25,12 @@ A 1440×900, al llegar al final de la página: el botón fijo `#as-launcher` ocu
 ## 5. SEG-002 · campos sin `maxlength` (baja)
 `public/index.html` líneas ~304–328: `nombre`, `email`, `telefono`, `vehiculo` y `mensaje` no limitan la longitud. Netlify Forms impone sus propios límites, pero conviene acotarlos (p. ej. 120/254/30/120/2000) para evitar mensajes enormes y mejorar la experiencia.
 
+## 6. UX-002 · insignia de Netlify (baja, solo en producción)
+Con la persona `teclado` contra el sitio publicado: el foco cae en `iframe#nl-badge-frame` («Powered by Netlify») y no se ve dónde está. La insignia la inyecta Netlify en el plan gratuito, no está en el código del repositorio; quitarla depende del plan. No se puede arreglar desde `public/` sin un truco poco fiable.
+
+## Actualización: el sitio volvió (BUG-001 verificado)
+El usuario avisó de que Netlify estaba arriba. Comprobado el mismo día: `/`, `/gracias.html`, `/favicon.svg`, `/sitemap.xml` y `/js/configurador.js` → HTTP 200. Cabeceras en vivo: `x-content-type-options`, `x-frame-options: DENY`, `referrer-policy`, `permissions-policy` y HSTS presentes; **no** hay `content-security-policy` (SEG-001 confirmado en producción). `explorar.js` contra el sitio publicado (móvil, escritorio y teclado, semilla 5, `--flujo cotizar`): sin errores de consola; carga 0,6–1,3 s; configurador listo en menos de 1,4 s. No se envió el formulario.
+
 ## Lo que funcionó bien (no romper)
 - Tras añadir 4 piezas y pulsar «Solicitar cotización», la lista llega al mensaje del formulario con el formato `[Mi lista]` y el foco queda en Nombre (escritorio y móvil, misma semilla).
 - Recorrido solo con teclado (94 pasos, semilla 2): sin foco perdido ni fuera de pantalla, sin trampas.
