@@ -197,6 +197,24 @@ async function galeria(browser, base, perfil) {
   return { problemas, violaciones: v };
 }
 
+/* BUG-003: arranque.js es un archivo aparte; si no carga, main.js pone la clase «js» y el sitio no pierde configurador, lista ni asistente. */
+async function sinArranque(browser, base, perfil) {
+  console.log(`\n[${perfil}] js/arranque.js no carga (respaldo en main.js)`);
+  const { ctx, page, problemas, violaciones } = await abrir(browser, base, perfil, `${perfil}/sin-arranque`);
+  await ctx.route('**/js/arranque.js', (r) => r.abort());
+  await paso('sin arranque.js el configurador, «Mi lista» y el asistente siguen visibles', async () => {
+    await page.goto(`${base}/`, { waitUntil: 'load' });
+    await page.waitForSelector('#configurador.ready', { timeout: 8000 });
+    const vis = await page.evaluate(() => ['#configurador', '#cotizador .builder', '#as-launcher'].map((q) => { const e = document.querySelector(q); const r = e.getBoundingClientRect(); return `${q} ${Math.round(r.width)}x${Math.round(r.height)}`; }));
+    if (vis.some((v) => / 0x|x0$/.test(v))) throw new Error(`algo quedó oculto: ${vis.join(', ')}`);
+    if (!(await page.evaluate(() => document.documentElement.classList.contains('js')))) throw new Error('falta la clase js');
+  });
+  const v = await violaciones();
+  await ctx.close();
+  // la petición abortada a propósito no cuenta como fallo
+  return { problemas: problemas.filter((x) => !/arranque\.js|net::ERR_FAILED/.test(x)), violaciones: v };
+}
+
 /* Prueba negativa: con la CSP un script en línea NO corre; sin CSP (control) sí corre. */
 async function negativa(browser, base, baseSinCsp) {
   console.log('\n[negativa] la CSP bloquea lo que debe y el control sin CSP no');
@@ -237,7 +255,7 @@ async function negativa(browser, base, baseSinCsp) {
   let total = 0;
   try {
     for (const perfil of Object.keys(PERFILES).filter((p) => !SOLO || p === SOLO)) {
-      for (const f of [recorrido, paginasSueltas, galeria]) {
+      for (const f of [recorrido, paginasSueltas, galeria, sinArranque]) {
         const { problemas, violaciones } = await f(browser, srv.url, perfil);
         total += violaciones.length;
         nota(violaciones.length === 0, `${perfil}/${f.name}: cero violaciones de CSP`, violaciones.map((v) => `${v.dir} ${v.bloqueado} (${v.marco})`).join('; '));

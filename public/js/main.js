@@ -5,6 +5,10 @@
 (() => {
   'use strict';
 
+  // Respaldo de js/arranque.js (que pone esta clase antes del primer pintado): si ese archivo no llegó a cargar, sin esta clase el CSS
+  // oculta el configurador, «Mi lista», los kits y el asistente aunque este script sí funcione. Es idempotente.
+  document.documentElement.classList.add('js');
+
   /* ------------------------------------------------------------------ *
    * DATOS
    * ------------------------------------------------------------------ */
